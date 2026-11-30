@@ -89,23 +89,29 @@ public class TransactionService {
         return toResponse(transactions);
     }
 
-    public MonthlySummaryResponse summarizeMonth(YearMonth month){
+    public MonthlySummaryResponse summarizeMonth(YearMonth month) {
         LocalDate start = month.atDay(1);
         LocalDate end = month.plusMonths(1).atDay(1);
 
         BigDecimal income = BigDecimal.ZERO.setScale(2);
         BigDecimal expenses = BigDecimal.ZERO.setScale(2);
 
-        for(var result: transactionRepository
-                        .findByTransactionDateGreaterThanEqualAndTransactionDateLessThan(start, end)){
+        for (var result : transactionRepository
+                .findByTransactionDateGreaterThanEqualAndTransactionDateLessThan(start, end)) {
+
             switch (result.getType()) {
-                case INCOME -> income = result.getAmount();
-                case EXPENSE -> expenses = result.getAmount();
+                case INCOME -> income = income.add(result.getAmount());
+                case EXPENSE -> expenses = expenses.add(result.getAmount());
             }
         }
 
-        return new MonthlySummaryResponse(month.toString(),
-                        income, expenses, income.subtract(expenses), "BRL");
+        return new MonthlySummaryResponse(
+            month.toString(),
+            income,
+            expenses,
+            income.subtract(expenses),
+            "BRL"
+        );
     }
 
     private Transaction findRequired(Long id){
