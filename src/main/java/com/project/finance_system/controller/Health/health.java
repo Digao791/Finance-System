@@ -10,6 +10,6 @@ public class health {
     
     @GetMapping 
     public String getHealth(){
-        return "Ok";
+        return "Ok - Finance System is running";
     }
 }
