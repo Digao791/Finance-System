@@ -141,11 +141,13 @@ Run the test suite:
 ./mvnw test
 ```
 
-The checked-in JUnit tests cover transaction request validation and
-`TransactionService` creation and listing behavior. They verify required fields,
-amount precision and limits, description length, entity-to-response mapping,
-and empty repository results. The automated test-generation workflow may add
-separate `*Test.java` classes rather than modifying existing tests.
+The checked-in JUnit tests cover request validation, controller delegation,
+`TransactionService` creation and listing behavior, inclusive date filters,
+monthly summaries, update, and delete behavior. They verify required fields,
+amount precision and limits, description length, response mapping, empty
+repository results, and missing identifiers. The automated test-generation
+workflow may add separate `*Test.java` classes rather than modifying existing
+tests.
 
 Build a package:
 
@@ -160,37 +162,19 @@ Eclipse Temurin Java 21 JRE runs `app.jar`.
 
 The Continuous Integration workflow runs on pushes and pull requests to
 `main`. It sets up Java 21, runs `mvn --batch-mode test`, and packages the
-application with `mvn -B package --file pom.xml`.
+application with `mvn -B package -DskipTests`.
 
-The Tests Generation workflow runs for source changes in `main` or manually.
-In `changes` mode it analyzes modified production Java sources; in `missing`
-mode it examines repository-wide coverage gaps. The test-generator agent
-inspects existing tests before creating distinct new JUnit test classes ending
-in `Test`. Application code, migrations, build configuration, and existing
-tests are read-only.
+The Tests Generation workflow runs on pushes to `main` and manually. It
+checks out the push revision, starts PostgreSQL, runs the baseline Maven
+tests, and invokes GitHub Copilot CLI to analyze the Java backend and existing
+tests. Only new `src/test/java/**/*Test.java` files are authorized. Validated
+tests are run with Maven, evidence is collected, and a pull request can be
+created for the generated test classes.
 
-The workflow checks out the exact workflow revision and uses Node.js 24 with
-GitHub Copilot CLI. Its test-generator agent can use view, grep, glob,
-skill, create, `edit`, and `apply_patch` tools with read and write access.
-The workflow prepares a source-file list, generates tests, removes the
-temporary list, and verifies that the Git worktree and index contain no
-existing-file modifications. Only untracked regular `*Test.java` files under
-`src/test/java/` are authorized. If validated tests exist, Java 21 is set up
-and `bash ./mvnw -B test` is run.
-
-Generated tests and Surefire reports are uploaded with
-`actions/upload-artifact@v4`. A separate pull-request job downloads the
-validated tests, copies them into a checkout of `main`, and creates an
-`automation/tests-${MODE}` branch with a pull request. The branch is deleted
-after it is merged or closed. The workflow stops if a test path already exists
-on `main`.
-
-The Pull Request Summary workflow runs for non-draft pull requests targeting
-`main`. It checks out the trusted base revision, obtains the pull request diff,
-sets up Node.js 24, and installs GitHub Copilot CLI. The
-`pr-summary` agent summarizes the change and any test impact in English. The
-workflow verifies that the pull request head has not advanced, then creates or
-updates a bot comment marked with `<!-- finance-system-pr-summary -->`.
+The Pull Request Review workflow, stored in `.github/workflows/pr-summary.yml`,
+runs for pull requests targeting `main` and for `/pr-agent review` issue
+comments. It checks out the external AI-Agents repository and invokes the
+`pr-review` script with GitHub Copilot CLI.
 
 The Update project documentation workflow runs on pushes to `main` and by
 manual dispatch. It compares the push with its base commit, summarizes the

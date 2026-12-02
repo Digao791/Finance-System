@@ -16,10 +16,10 @@
   now supports inclusive lower-bound, upper-bound, and combined ranges and
   rejects ranges where `from` is later than `to`, while ordering results by
   transaction date and identifier descending.
-- Added an automated pull request summary workflow and
-  `.github/agents/pr-summary.agent.md`. For non-draft pull requests targeting
-  `main`, it summarizes the diff with GitHub Copilot CLI and creates or updates
-  an English pull request comment.
+- Added `.github/workflows/pr-summary.yml` for pull request review. It runs on
+  pull requests targeting `main` and when `/pr-agent review` is posted in an
+  issue comment, and delegates review to the external AI-Agents pull-review
+  script.
 - Added transaction update and delete operations with `PUT /api/transactions/{id}`
   and `DELETE /api/transactions/{id}`. Missing transaction identifiers return
   HTTP `404 Not Found`, and successful deletes return HTTP `204 No Content`.
@@ -29,29 +29,16 @@
 - Added JUnit coverage for transaction request validation, including required
   fields, amount precision and positivity, and the 255-character description
   limit.
-- Added transaction service tests for saving and mapping a created transaction,
-  mapping all repository results to responses, and returning an empty response
-  list when no transactions exist.
+- Added transaction controller and service tests for creation, listing,
+  date filtering, monthly summaries, update, and delete behavior.
 
 ## 2026-11-19
 
 - Removed the unused Spring Boot application context-load test. This keeps the
   repository free of a redundant test that did not add coverage.
-- Expanded the test-generation agent's Copilot CLI tool access to include
-  `edit` and `apply_patch`, alongside the existing view, search, glob, skill,
-  and create tools, enabling the agent to write generated test files through
-  the workflow's editing capabilities.
-- Reworked the test-generation workflow to check out the exact workflow
-  revision, select `changes` or `missing` mode, and set up Node.js 24 before
-  running GitHub Copilot CLI. Changed-source and repository-wide file lists
-  are now prepared in dedicated steps.
-- Tightened test generation so the workflow rejects modifications to existing
-  or indexed files, accepts only new `*Test.java` files under
-  `src/test/java/`, runs Maven only when tests were generated, and packages
-  validated tests with Maven Surefire reports for a pull request.
-- Updated the test-generator agent and test-generation skill to inspect
-  existing coverage, support changed-file and repository-wide modes, and
-  create distinct JUnit test classes while preserving existing project files.
+- Added a test-generation workflow that uses GitHub Copilot CLI, restricts
+  generated output to new `src/test/java/**/*Test.java` files, runs the Maven
+  suite, collects Surefire evidence, and opens a pull request for validated tests.
 - Fixed the test-generation workflow's generated-test artifact upload by
   replacing the invalid `actions/upload-artifacts@v4` action reference with
   the supported `actions/upload-artifact@v4` action.
@@ -70,12 +57,13 @@
 - Added a publishing job to the documentation automation workflow. When
   documentation changes are generated, the workflow applies the patch and
   pushes a documentation commit to `main`.
-- Added a GitHub Actions job for automated project-documentation updates,
-  using the project-documentation agent and Copilot CLI to prepare a patch
-  from the push diff.
+- Added a GitHub Actions job for automated project-documentation updates.
+  It runs Copilot CLI against the push diff and publishes only a validated
+  documentation patch.
 - Established the initial Spring Boot foundation with Java 21, Maven,
   PostgreSQL, JPA, Flyway, validation, Lombok, and REST dependencies.
-- Added a root health endpoint that returns `Ok`.
+- Added a root health endpoint that returns
+  `Ok - Finance System is running`.
 - Added Docker Compose services for PostgreSQL 18 and the API, including
   database health checks and persistent database storage.
 - Added CI and automated test-generation workflows for Java 21 Maven
