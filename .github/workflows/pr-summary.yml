@@ -34,7 +34,7 @@ jobs:
         uses: actions/checkout@v4
         with:
           repository: Digao791/AI-Agents
-          ref: 3eecc30b8f47cc4172bc0f27195fb41a7703a855
+          ref: main
           path: ai-agents
           persist-credentials: false
 
