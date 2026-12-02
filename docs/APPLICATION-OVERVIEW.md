@@ -28,7 +28,7 @@ Clients can also verify API availability with:
 
 ```text
 GET /
-Response: Ok
+Response: Ok - Finance System is running
 ```
 
 The API exposes transaction operations at `/api/transactions`:
@@ -43,7 +43,8 @@ The API exposes transaction operations at `/api/transactions`:
 - `GET /api/transactions/summary?month=YYYY-MM` returns a monthly summary.
   The month must use a valid `yyyy-MM` calendar value; malformed or invalid
   values return HTTP `400 Bad Request`. The response includes the month,
-  income, expense, balance, and fixed `BRL` currency.
+  income, expense, balance, and fixed `BRL` currency. The implemented Java
+  record exposes the month value under the JSON field name `mounth`.
 - `PUT /api/transactions/{id}` validates and replaces the transaction fields
   and returns the updated response.
 - `DELETE /api/transactions/{id}` removes the transaction and returns
@@ -119,36 +120,17 @@ the `transactions` table with:
 - `.github/workflows/update-documentation.yml` reviews push diffs for meaningful
   documentation changes, generates patches for only affected sections, and can
   publish those patches through a dedicated commit-and-push job.
-- `.github/workflows/pr-summary.yml` summarizes pull request changes with
-  GitHub Copilot CLI and publishes the English summary as a pull request
-  comment. It runs against the trusted base revision, regenerates the summary
-  when pull request commits change, and updates the existing bot comment.
-- `.github/agents/pr-summary.agent.md` instructs the summary agent to derive
-  the purpose and impact from the pull request diff and to report test changes
-  or test evidence only when available.
-- `.github/workflows/tests-generation.yml` generates tests for changed Java
-  sources or searches the repository for coverage gaps. It checks out the
-  exact workflow revision, uses Node.js 24 for GitHub Copilot CLI, and
-  prepares a changed-file or repository-wide production source list according
-  to the `changes` or `missing` mode. The test-generator session is given
-  view, search, glob, skill, create, `edit`, and `apply_patch` tools, with
-  read and write access.
-- The test-generator agent follows `.github/skills/test-generation/SKILL.md`,
-  preserving existing files and placing additional scenarios in distinct new
-  `*Test.java` classes under `src/test/java/`. The workflow rejects edits to
-  existing or indexed files and unauthorized outputs, runs Maven tests when
-  validated test files exist, and uploads generated tests with Surefire reports.
-- Validated generated tests are downloaded by a dedicated pull-request job,
-  copied into a checkout of `main`, and submitted by
-  `peter-evans/create-pull-request@v8` without overwriting existing tests.
-- `.github/agents/test-generator.agent.md` defines changed-file and
-  repository-wide test-generation modes and requires the agent to preserve
-  existing project files.
-- `.github/skills/test-generation/SKILL.md` defines the test-generation scope,
-  conventions, and verification responsibilities used by the agent.
+- `.github/workflows/pr-summary.yml` runs a pull request review workflow for
+  pull requests targeting `main` and for `/pr-agent review` issue comments.
+  It invokes the external AI-Agents `pr-review` script with GitHub Copilot CLI.
+- `.github/workflows/tests-generation.yml` runs a Java test-generation workflow
+  on pushes to `main` and manual dispatch. It checks the existing Maven suite,
+  invokes GitHub Copilot CLI with read and edit tools, and accepts only new
+  `src/test/java/**/*Test.java` files. Validated changes are tested and packaged
+  as a pull request through `peter-evans/create-pull-request@v8`.
 - The checked-in test suite currently contains no Spring Boot context-load test;
-  automated test generation can add focused JUnit test classes without changing
-  existing source or test files.
+  current coverage includes controller delegation, request validation, date
+  filtering, monthly summaries, and service create/update/delete behavior.
 - `CreateTransactionRequestValidationTest` verifies the maximum supported
   amount precision, required fields, positive amount constraints, fraction
   precision, and 255-character description limit.
@@ -158,5 +140,7 @@ the `transactions` table with:
 
 ## Current limitations
 
-No reporting, authentication, or user account-specific data isolation are
-implemented.
+No authentication or user account-specific data isolation is implemented.
+Settings and profile controls in the web interface are placeholders.
+The browser dashboard calculates period totals and daily chart values from
+the filtered transaction list; it does not call the monthly-summary endpoint.

@@ -9,7 +9,8 @@ and a Vite frontend.
 ## Features
 
 - Spring Boot 4.1 application running on Java 21
-- Health endpoint at `GET /`, which returns `Ok`
+- Health endpoint at `GET /`, which returns
+  `Ok - Finance System is running`
 - Transaction API for creating, listing with optional date-range filters,
   updating, deleting, and requesting monthly summaries for BRL financial
   transactions
@@ -22,16 +23,15 @@ and a Vite frontend.
   daily charts, and a containerized Nginx delivery
 - Docker Compose startup for the API, PostgreSQL database, and web frontend
 - Maven test and build workflows
-- JUnit 5 coverage for transaction request validation and transaction service
-  creation and listing behavior
+- JUnit 5 coverage for transaction request validation, controller delegation,
+  date filtering, monthly summaries, creation, listing, update, and delete behavior
 - Automated test-generation that preserves existing files and uses JUnit
   test artifacts, validates generated tests, runs Maven, and can open a
   pull request with the new test classes. The test-generator session provides
   editing tools for generating new test files while existing project files
   remain read-only.
-- Automated pull request summaries that post an English change summary as a
-  comment on a pull request, updating the existing bot comment when the pull
-  request changes.
+- Automated pull request review triggered for pull requests and
+  `/pr-agent review` comments
 - Automated documentation update and publishing workflows
 
 ## Development tools
@@ -54,8 +54,6 @@ and a Vite frontend.
 - `frontend/` - React, TypeScript, and Vite web application
 - `infra/` - API container definitions
 - `.github/workflows/` - CI, test generation, and documentation automation
-- `.github/agents/` - repository automation agent definitions
-- `.github/skills/` - instructions used by automation agents
 - `compose.yml` - local API, PostgreSQL, and web services
 - `pom.xml` - Maven dependencies and build configuration
 - `docs/` - project documentation
