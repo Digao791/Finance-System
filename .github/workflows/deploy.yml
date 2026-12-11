@@ -1,0 +1,14 @@
+name: Build and Deploy
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+jobs:
+  deploy:
+    uses: Digao791/Raspberry-Server/.github/workflows/deploy-pi.yml@main
+    with:
+      deploy-target: finance-system
+      images: >-
+        [{"name": "finance-system-api", "dockerfile": "infra/Dockerfile.api", "context": "."},
+         {"name": "finance-system-web", "dockerfile": "infra/deploy/Dockerfile.web", "context": "."}]
+    secrets: inherit
