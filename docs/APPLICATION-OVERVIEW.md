@@ -43,7 +43,9 @@ The API exposes transaction operations at `/api/transactions`:
 - `GET /api/transactions/summary?month=YYYY-MM` returns a monthly summary.
   The month must use a valid `yyyy-MM` calendar value; malformed or invalid
   values return HTTP `400 Bad Request`. The response includes the month,
-  income, expense, balance, and fixed `BRL` currency.
+  income, expense, balance, and fixed `BRL` currency. The response record
+  currently serializes the month field under the misspelled JSON property
+  `mounth`; the request parameter remains `month`.
 - `PUT /api/transactions/{id}` validates and replaces the transaction fields
   and returns the updated response.
 - `DELETE /api/transactions/{id}` removes the transaction and returns
@@ -119,33 +121,22 @@ the `transactions` table with:
 - `.github/workflows/update-documentation.yml` reviews push diffs for meaningful
   documentation changes, generates patches for only affected sections, and can
   publish those patches through a dedicated commit-and-push job.
-- `.github/workflows/pr-summary.yml` summarizes pull request changes with
-  GitHub Copilot CLI and publishes the English summary as a pull request
-  comment. It runs against the trusted base revision, regenerates the summary
-  when pull request commits change, and updates the existing bot comment.
-- `.github/agents/pr-summary.agent.md` instructs the summary agent to derive
-  the purpose and impact from the pull request diff and to report test changes
-  or test evidence only when available.
-- `.github/workflows/tests-generation.yml` generates tests for changed Java
-  sources or searches the repository for coverage gaps. It checks out the
-  exact workflow revision, uses Node.js 24 for GitHub Copilot CLI, and
-  prepares a changed-file or repository-wide production source list according
-  to the `changes` or `missing` mode. The test-generator session is given
-  view, search, glob, skill, create, `edit`, and `apply_patch` tools, with
-  read and write access.
-- The test-generator agent follows `.github/skills/test-generation/SKILL.md`,
-  preserving existing files and placing additional scenarios in distinct new
-  `*Test.java` classes under `src/test/java/`. The workflow rejects edits to
-  existing or indexed files and unauthorized outputs, runs Maven tests when
-  validated test files exist, and uploads generated tests with Surefire reports.
+- `.github/workflows/deploy.yml` builds the API and web Dockerfiles and invokes
+  the external Raspberry Server deployment workflow for the `finance-system`
+  deployment target.
+- `.github/workflows/pr-summary.yml` runs pull request review automation for
+  pull requests targeting `main` and for `/pr-agent review` issue comments. It
+  uses GitHub Copilot CLI and the pull-request-token credentials to invoke the
+  repository's external PR review script.
+- `.github/workflows/tests-generation.yml` verifies the clean baseline, asks
+  GitHub Copilot CLI to analyze the entire Java backend and existing tests,
+  and allows it to create only new `*Test.java` files under `src/test/java/`.
+  The workflow rejects existing-file edits and unauthorized outputs, runs Maven
+  tests when validated tests exist, and uploads the generated source and
+  Surefire evidence.
 - Validated generated tests are downloaded by a dedicated pull-request job,
   copied into a checkout of `main`, and submitted by
   `peter-evans/create-pull-request@v8` without overwriting existing tests.
-- `.github/agents/test-generator.agent.md` defines changed-file and
-  repository-wide test-generation modes and requires the agent to preserve
-  existing project files.
-- `.github/skills/test-generation/SKILL.md` defines the test-generation scope,
-  conventions, and verification responsibilities used by the agent.
 - The checked-in test suite currently contains no Spring Boot context-load test;
   automated test generation can add focused JUnit test classes without changing
   existing source or test files.
@@ -155,6 +146,17 @@ the `transactions` table with:
 - `TransactionServiceTest` verifies transaction persistence and response mapping
   for creation, maps multiple repository records to API responses, and verifies
   empty-list behavior.
+- `TransactionServiceDateFilterTest` verifies inclusive lower-bound,
+  upper-bound, combined-range, and no-filter repository queries, descending
+  sort selection, and rejection of reversed ranges.
+- `TransactionServiceUpdateDeleteTest` verifies field replacement, deletion,
+  and `404 Not Found` behavior for missing identifiers.
+- `TransactionServiceMonthlySummaryTest` verifies month-range aggregation,
+  income and expense totals, balance calculation, and zero totals.
+- `TransactionControllerTest` and
+  `TransactionControllerMonthlySummaryTest` verify controller delegation,
+  response values, and validation of malformed or invalid monthly-summary
+  requests.
 
 ## Current limitations
 

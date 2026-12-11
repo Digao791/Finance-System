@@ -16,10 +16,9 @@
   now supports inclusive lower-bound, upper-bound, and combined ranges and
   rejects ranges where `from` is later than `to`, while ordering results by
   transaction date and identifier descending.
-- Added an automated pull request summary workflow and
-  `.github/agents/pr-summary.agent.md`. For non-draft pull requests targeting
-  `main`, it summarizes the diff with GitHub Copilot CLI and creates or updates
-  an English pull request comment.
+- Added an automated pull request review workflow for pull requests targeting
+  `main` and `/pr-agent review` comments. It invokes the external PR review
+  script with GitHub Copilot CLI.
 - Added transaction update and delete operations with `PUT /api/transactions/{id}`
   and `DELETE /api/transactions/{id}`. Missing transaction identifiers return
   HTTP `404 Not Found`, and successful deletes return HTTP `204 No Content`.
@@ -32,26 +31,23 @@
 - Added transaction service tests for saving and mapping a created transaction,
   mapping all repository results to responses, and returning an empty response
   list when no transactions exist.
+- Added date-filter, update/delete, and monthly-summary JUnit coverage for
+  inclusive ranges, reversed-range rejection, missing identifiers, and
+  income/expense/balance totals.
+- Added a deployment workflow that builds the API and web images and delegates
+  deployment to the external Raspberry Server workflow.
 
 ## 2026-11-19
 
 - Removed the unused Spring Boot application context-load test. This keeps the
   repository free of a redundant test that did not add coverage.
-- Expanded the test-generation agent's Copilot CLI tool access to include
-  `edit` and `apply_patch`, alongside the existing view, search, glob, skill,
-  and create tools, enabling the agent to write generated test files through
-  the workflow's editing capabilities.
-- Reworked the test-generation workflow to check out the exact workflow
-  revision, select `changes` or `missing` mode, and set up Node.js 24 before
-  running GitHub Copilot CLI. Changed-source and repository-wide file lists
-  are now prepared in dedicated steps.
-- Tightened test generation so the workflow rejects modifications to existing
-  or indexed files, accepts only new `*Test.java` files under
-  `src/test/java/`, runs Maven only when tests were generated, and packages
-  validated tests with Maven Surefire reports for a pull request.
-- Updated the test-generator agent and test-generation skill to inspect
-  existing coverage, support changed-file and repository-wide modes, and
-  create distinct JUnit test classes while preserving existing project files.
+- Reworked the test-generation workflow to verify the clean Java baseline,
+  analyze the entire Java backend and existing tests, and set up Node.js 24
+  and Java 21 before running GitHub Copilot CLI.
+- Tightened test generation so the workflow accepts only new
+  `*Test.java` files under `src/test/java/`, rejects modifications to existing
+  files, runs Maven only when tests were generated, and packages validated
+  tests with Maven Surefire reports for a pull request.
 - Fixed the test-generation workflow's generated-test artifact upload by
   replacing the invalid `actions/upload-artifacts@v4` action reference with
   the supported `actions/upload-artifact@v4` action.
