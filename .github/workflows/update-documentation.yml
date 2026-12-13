@@ -1,141 +1,31 @@
-name: Update project documentation
+name: Documentation Agent
+
 on:
-  push:
-    branches: [main]
   workflow_dispatch:
+    inputs:
+      mode:
+        description: Documentation execution mode
+        type: choice
+        default: incremental
+        options:
+          - incremental
+          - full
+          - audit
+
+  schedule:
+    - cron: "17 6 * * 1"
+
 permissions:
-  contents: read
-concurrency:
-  group: ai-documentation-main
-  cancel-in-progress: false
+  contents: write
+  pull-requests: write
+
 jobs:
-  update-documentation:
-    if: github.ref == 'refs/heads/main'
-    runs-on: ubuntu-latest
-    outputs:
-      has_changes: ${{ steps.validate.outputs.has_changes }}
-    steps:
-      - uses: actions/checkout@v4
-        with:
-          path: project
-          ref: ${{ github.sha }}
-          fetch-depth: 0
-          persist-credentials: false
-      - name: Checkout AI-Agents
-        uses: actions/checkout@v4
-        with:
-          repository: Digao791/AI-Agents
-          ref: main
-          path: ai-agents
-          persist-credentials: false
-      - uses: actions/setup-python@v5
-        with:
-          python-version: '3.12'
-      - uses: actions/setup-node@v4
-        with:
-          node-version: '24'
-      - run: npm install -g @github/copilot
-      - name: Prepare documentation prompt
-        run: |
-          python ai-agents/scripts/prepare_prompt.py --agent documentation --skill documentation \
-            --task 'Review the entire Finance-System documentation against the source. Update only README.md, docs/PROJECT-HISTORY.md, docs/APPLICATION-OVERVIEW.md and docs/DEVELOPMENT-GUIDE.md. Preserve accurate history and internal links. No change is valid.' --output "$RUNNER_TEMP/docs-prompt.txt"
-      - name: Update documentation
-        working-directory: project
-        env:
-          COPILOT_GITHUB_TOKEN: ${{ secrets.COPILOT_TOKEN }}
-        run: |
-          copilot --no-ask-user --disable-builtin-mcps --available-tools=view,grep,glob,create,edit,apply_patch \
-            --allow-tool=read --allow-tool=write --prompt "$(cat "$RUNNER_TEMP/docs-prompt.txt")"
-      - name: Validate documentation
-        id: validate
-        run: |
-          python ai-agents/scripts/validate_changes.py --project-dir project --baseline "$GITHUB_SHA" \
-            --allow README.md --allow docs/PROJECT-HISTORY.md --allow docs/APPLICATION-OVERVIEW.md --allow docs/DEVELOPMENT-GUIDE.md
-          python ai-agents/scripts/collect_changes.py --project-dir project --baseline "$GITHUB_SHA" --output "$RUNNER_TEMP/docs-changes.json"
-          jq -r '"has_changes=" + ((.changes | length > 0) | tostring)' "$RUNNER_TEMP/docs-changes.json" >> "$GITHUB_OUTPUT"
-      - name: Prepare patch
-        if: steps.validate.outputs.has_changes == 'true'
-        working-directory: project
-        run: |
-          for file in README.md docs/PROJECT-HISTORY.md docs/APPLICATION-OVERVIEW.md docs/DEVELOPMENT-GUIDE.md; do
-            test -s "$file"
-            if [[ "$file" != README.md ]]; then grep -Fq "]($file)" README.md; fi
-          done
-          git add -N -- README.md docs/PROJECT-HISTORY.md docs/APPLICATION-OVERVIEW.md docs/DEVELOPMENT-GUIDE.md
-          git diff --no-ext-diff --binary -- README.md docs/PROJECT-HISTORY.md docs/APPLICATION-OVERVIEW.md docs/DEVELOPMENT-GUIDE.md > "$RUNNER_TEMP/documentation.patch"
-      - uses: actions/upload-artifact@v4
-        if: steps.validate.outputs.has_changes == 'true'
-        with:
-          name: documentation-patch
-          path: ${{ runner.temp }}/documentation.patch
-          if-no-files-found: error
-  
-  publish-documentation:
-    name: Create documentation pull request
-    needs: update-documentation
+  documentation:
+    uses: Digao791/AI-Agents/.github/workflows/documentation.yml@main
 
-    if: >-
-      needs.update-documentation.result == 'success' &&
-      needs.update-documentation.outputs.has_changes == 'true'
+    with:
+      mode: ${{ inputs.mode || 'incremental' }}
+      agents-ref: main
 
-    runs-on: ubuntu-latest
-
-    permissions:
-      contents: write
-      pull-requests: write
-
-    steps:
-      - name: Checkout repository
-        uses: actions/checkout@v4
-        with:
-          ref: main
-          persist-credentials: false
-
-      - name: Verify main revision
-        run: |
-          if [[ "$(git rev-parse HEAD)" != "$GITHUB_SHA" ]]; then
-            echo "Main has changed since documentation generation."
-            exit 1
-          fi
-
-      - name: Download documentation patch
-        uses: actions/download-artifact@v4
-        with:
-          name: documentation-patch
-          path: ${{ runner.temp }}/documentation
-
-      - name: Apply documentation changes
-        run: |
-          git apply --index \
-            --include=README.md \
-            --include=docs/PROJECT-HISTORY.md \
-            --include=docs/APPLICATION-OVERVIEW.md \
-            --include=docs/DEVELOPMENT-GUIDE.md \
-            "$RUNNER_TEMP/documentation/documentation.patch"
-
-      - name: Create pull request
-        uses: peter-evans/create-pull-request@v8
-        with:
-          token: ${{ github.token }}
-          base: main
-          branch: automation/documentation
-          delete-branch: true
-
-          add-paths: |
-            README.md
-            docs/PROJECT-HISTORY.md
-            docs/APPLICATION-OVERVIEW.md
-            docs/DEVELOPMENT-GUIDE.md
-
-          commit-message: "docs: update project documentation"
-          title: "docs: update project documentation"
-
-          body: |
-            ## Automated documentation update
-
-            Documentation generated by the AI-Agents
-            Documentation Agent.
-
-            Please review the changes before merging.
-
-      
+    secrets:
+      COPILOT_GITHUB_TOKEN: ${{ secrets.COPILOT_GITHUB_TOKEN }}
