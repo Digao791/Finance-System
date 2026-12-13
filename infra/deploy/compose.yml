@@ -2,8 +2,6 @@ services:
   database:
     image: postgres:18-alpine
     container_name: finance-postgres
-    labels:
-      homesystem.managed: "true"
     environment:
       POSTGRES_DB: finance
       POSTGRES_USER: finance
@@ -18,8 +16,6 @@ services:
   api:
     image: ghcr.io/digao791/finance-system-api:latest
     container_name: finance-api
-    labels:
-      homesystem.managed: "true"
     environment:
       SPRING_DATASOURCE_URL: jdbc:postgresql://database:5432/finance
       SPRING_DATASOURCE_USERNAME: finance
@@ -30,8 +26,6 @@ services:
   web:
     image: ghcr.io/digao791/finance-system-web:latest
     container_name: finance-web
-    labels:
-      homesystem.managed: "true"
     depends_on: [api]
     networks: [default, proxy]
     restart: unless-stopped
