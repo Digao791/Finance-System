@@ -16,10 +16,9 @@
   now supports inclusive lower-bound, upper-bound, and combined ranges and
   rejects ranges where `from` is later than `to`, while ordering results by
   transaction date and identifier descending.
-- Added an automated pull request summary workflow and
-  `.github/agents/pr-summary.agent.md`. For non-draft pull requests targeting
-  `main`, it summarizes the diff with GitHub Copilot CLI and creates or updates
-  an English pull request comment.
+- Added a pull request review workflow at `.github/workflows/pr-summary.yml`.
+  It runs for pull requests targeting `main` and for `/pr-agent review`
+  issue comments, then invokes the AI-Agents pull request review script.
 - Added transaction update and delete operations with `PUT /api/transactions/{id}`
   and `DELETE /api/transactions/{id}`. Missing transaction identifiers return
   HTTP `404 Not Found`, and successful deletes return HTTP `204 No Content`.
@@ -41,16 +40,14 @@
   `edit` and `apply_patch`, alongside the existing view, search, glob, skill,
   and create tools, enabling the agent to write generated test files through
   the workflow's editing capabilities.
-- Reworked the test-generation workflow to check out the exact workflow
-  revision, select `changes` or `missing` mode, and set up Node.js 24 before
-  running GitHub Copilot CLI. Changed-source and repository-wide file lists
-  are now prepared in dedicated steps.
+- Reworked the test-generation workflow to run Maven baseline verification,
+  set up Java 21 and Node.js 24, and run GitHub Copilot CLI from the exact
+  checked-out workflow revision.
 - Tightened test generation so the workflow rejects modifications to existing
   or indexed files, accepts only new `*Test.java` files under
   `src/test/java/`, runs Maven only when tests were generated, and packages
   validated tests with Maven Surefire reports for a pull request.
-- Updated the test-generator agent and test-generation skill to inspect
-  existing coverage, support changed-file and repository-wide modes, and
+- Updated the test-generation automation to inspect existing coverage and
   create distinct JUnit test classes while preserving existing project files.
 - Fixed the test-generation workflow's generated-test artifact upload by
   replacing the invalid `actions/upload-artifacts@v4` action reference with
@@ -67,15 +64,17 @@
 - Added the initial Flyway migration for financial transactions. The
   `transactions` table stores positive BRL amounts, transaction dates,
   descriptions, and either `INCOME` or `EXPENSE` types.
-- Added a publishing job to the documentation automation workflow. When
-  documentation changes are generated, the workflow applies the patch and
-  pushes a documentation commit to `main`.
+- Added a pull-request publishing job to the documentation automation workflow.
+  When documentation changes are generated, the workflow validates them,
+  creates a patch, and submits that patch to `main` through
+  `peter-evans/create-pull-request@v8`.
 - Added a GitHub Actions job for automated project-documentation updates,
   using the project-documentation agent and Copilot CLI to prepare a patch
   from the push diff.
 - Established the initial Spring Boot foundation with Java 21, Maven,
   PostgreSQL, JPA, Flyway, validation, Lombok, and REST dependencies.
-- Added a root health endpoint that returns `Ok`.
+- Added a root health endpoint that returns
+  `Ok - Finance System is running`.
 - Added Docker Compose services for PostgreSQL 18 and the API, including
   database health checks and persistent database storage.
 - Added CI and automated test-generation workflows for Java 21 Maven

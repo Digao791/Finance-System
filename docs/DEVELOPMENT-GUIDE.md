@@ -141,11 +141,11 @@ Run the test suite:
 ./mvnw test
 ```
 
-The checked-in JUnit tests cover transaction request validation and
-`TransactionService` creation and listing behavior. They verify required fields,
-amount precision and limits, description length, entity-to-response mapping,
-and empty repository results. The automated test-generation workflow may add
-separate `*Test.java` classes rather than modifying existing tests.
+The checked-in JUnit tests cover transaction request validation, service
+creation and response mapping, date filtering, monthly summaries, updates,
+deletes, not-found behavior, and controller delegation. The automated
+test-generation workflow may add separate `*Test.java` classes rather than
+modifying existing tests.
 
 Build a package:
 
@@ -159,38 +159,30 @@ Eclipse Temurin Java 21 JRE runs `app.jar`.
 ## CI/CD
 
 The Continuous Integration workflow runs on pushes and pull requests to
-`main`. It sets up Java 21, runs `mvn --batch-mode test`, and packages the
-application with `mvn -B package --file pom.xml`.
+`main`. It sets up Java 21, runs `mvn -B test` against PostgreSQL 18, and
+then packages the application with `mvn -B package -DskipTests`.
 
-The Tests Generation workflow runs for source changes in `main` or manually.
-In `changes` mode it analyzes modified production Java sources; in `missing`
-mode it examines repository-wide coverage gaps. The test-generator agent
-inspects existing tests before creating distinct new JUnit test classes ending
-in `Test`. Application code, migrations, build configuration, and existing
-tests are read-only.
+The Tests Generation workflow runs after pushes to `main` or manually. It
+checks out the exact workflow revision, starts PostgreSQL 18, runs a clean
+Maven baseline, sets up Java 21 and Node.js 24, and uses GitHub Copilot CLI
+to inspect the Java backend and existing tests. Application code, migrations,
+build configuration, and existing tests are read-only.
 
-The workflow checks out the exact workflow revision and uses Node.js 24 with
-GitHub Copilot CLI. Its test-generator agent can use view, grep, glob,
-skill, create, `edit`, and `apply_patch` tools with read and write access.
-The workflow prepares a source-file list, generates tests, removes the
-temporary list, and verifies that the Git worktree and index contain no
-existing-file modifications. Only untracked regular `*Test.java` files under
-`src/test/java/` are authorized. If validated tests exist, Java 21 is set up
-and `bash ./mvnw -B test` is run.
+Only untracked regular `*Test.java` files under `src/test/java/` are
+authorized. The workflow verifies that the Git worktree and index contain no
+existing-file modifications, runs Maven tests when validated tests exist, and
+uploads generated source and Surefire reports.
 
 Generated tests and Surefire reports are uploaded with
-`actions/upload-artifact@v4`. A separate pull-request job downloads the
-validated tests, copies them into a checkout of `main`, and creates an
-`automation/tests-${MODE}` branch with a pull request. The branch is deleted
-after it is merged or closed. The workflow stops if a test path already exists
-on `main`.
+`actions/upload-artifact@v4`. Dedicated pull-request jobs download the
+validated tests and metadata, copy the tests into `main`, and create a
+generated-tests pull request. The workflow rejects a test path that already
+exists on `main`.
 
-The Pull Request Summary workflow runs for non-draft pull requests targeting
-`main`. It checks out the trusted base revision, obtains the pull request diff,
-sets up Node.js 24, and installs GitHub Copilot CLI. The
-`pr-summary` agent summarizes the change and any test impact in English. The
-workflow verifies that the pull request head has not advanced, then creates or
-updates a bot comment marked with `<!-- finance-system-pr-summary -->`.
+The Pull Request Review workflow runs for pull request events targeting `main`
+and for `/pr-agent review` issue comments. It checks out the AI-Agents
+repository, sets up Python and Node.js 24, installs GitHub Copilot CLI, and
+invokes `ai-agents/scripts/pr-review/pr_review.py` with pull request access.
 
 The Update project documentation workflow runs on pushes to `main` and by
 manual dispatch. It compares the push with its base commit, summarizes the
@@ -200,6 +192,9 @@ warrants a meaningful update. The project-documentation skill requires the
 agent to update only affected sections and leave documentation unchanged for
 formatting, whitespace, internal refactoring, routine test changes, and
 changes whose behavior is not supported by the diff. A follow-up publishing
-job downloads that patch, applies it to the generated revision, and commits
-and pushes the documentation update to `main` only when the patch contains
-changes.
+job downloads that patch, applies it to `main`, and creates a documentation
+pull request only when the patch contains changes.
+
+The Build and Deploy workflow runs on pushes to `main` or manually. It invokes
+the external Raspberry-Server reusable deployment workflow for the
+`finance-system` target and supplies the API and web Dockerfile build contexts.
