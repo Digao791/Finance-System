@@ -131,6 +131,14 @@ npm run lint
 The frontend Docker build uses Node.js 24 to run `npm ci` and `npm run build`,
 then copies the Vite output into Nginx.
 
+The React dashboard initially loads the current month. The period controls can
+switch to a custom inclusive date range or to all transaction dates through
+today. The browser sends `from` and `to` query parameters to
+`GET /api/transactions`, then calculates the displayed income, expense, balance,
+and daily chart data from the returned records. The application does not call
+the monthly summary endpoint for dashboard cards; that endpoint remains a
+database-backed API available to external clients.
+
 ## Build and test
 
 The Maven build pins Maven Surefire 3.5.5 to run the JUnit 5 test suite.

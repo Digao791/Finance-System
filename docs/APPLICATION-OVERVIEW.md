@@ -81,6 +81,71 @@ the `transactions` table with:
 - A `type` restricted to `INCOME` or `EXPENSE`.
 - A currency limited to `BRL`, with `BRL` as the database default.
 
+## Architecture and data flow
+
+The browser application communicates with the Spring Boot API through Nginx.
+In the container setup, Nginx proxies `/api/` to the `api` container, while
+Spring Data JPA reads and writes the `transactions` table in PostgreSQL.
+
+```mermaid
+flowchart LR
+    browser["React 19 browser application"]
+    nginx["Nginx web server"]
+    api["Spring Boot REST API"]
+    database["PostgreSQL 18"]
+
+    browser -->|"HTTP request"| nginx
+    nginx -->|"POST, GET, PUT, or DELETE /api/transactions"| api
+    api -->|"JPA repository operations"| database
+    database -->|"Transaction rows"| api
+    api -->|"JSON response"| nginx
+    nginx -->|"JSON or static assets"| browser
+```
+
+For a transaction create or update request, `TransactionController` validates
+the JSON body and delegates to `TransactionService`. The service converts the
+create request into a `Transaction` entity, or loads an existing entity for
+updates, and `TransactionRepository` persists the entity through JPA:
+
+```java
+@PostMapping
+@ResponseStatus(HttpStatus.CREATED)
+public TransactionResponse create(
+        @Valid @RequestBody CreateTransactionRequest request) {
+    return transactionService.create(request);
+}
+```
+
+The `@Valid` annotation applies the constraints in `CreateTransactionRequest`
+before the controller method runs. `TransactionService` then calls
+`saveAndFlush` for creation or loads the existing record for update and delete
+operations. `TransactionRepository` supplies the derived date-range queries
+used by transaction listing.
+
+## Frontend period behavior
+
+The React application requests transactions for the selected month, custom
+date range, or every date through today. Period totals and the daily chart are
+calculated in the browser from the returned `TransactionResponse` records,
+using integer cents to avoid accumulating floating-point rounding errors:
+
+```tsx
+for (const transaction of transactions) {
+  const cents = Math.round(transaction.amount * 100)
+
+  if (transaction.type === 'INCOME') {
+    income += cents
+  } else {
+    expense += cents
+  }
+}
+```
+
+This is separate from `GET /api/transactions/summary?month=YYYY-MM`, which
+queries the database for one calendar month and returns a
+`MonthlySummaryResponse`. The chart groups the same period response data by
+`transactionDate` and renders separate income and expense bars for each date.
+
 ## Key components
 
 - `FinanceSystemApplication` bootstraps Spring Boot.
