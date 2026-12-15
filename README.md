@@ -8,7 +8,7 @@ and a Vite frontend.
 
 ## Features
 
-- Spring Boot 4.1 application running on Java 21
+- Spring Boot 4.1.2 application running on Java 21
 - Health endpoint at `GET /`, which returns `Ok - Finance System is running`
 - Transaction API for creating, listing with optional date-range filters,
   updating, deleting, and requesting monthly summaries for BRL financial

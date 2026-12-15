@@ -70,6 +70,39 @@ digits. Type and transaction date are required, and descriptions are limited
 to 255 characters. Responses include the generated identifier and the currency,
 which is fixed to `BRL`.
 
+The standard transaction response shape is:
+
+```json
+{
+  "id": 1,
+  "type": "INCOME",
+  "amount": 1250.50,
+  "currency": "BRL",
+  "transactionDate": "2026-11-19",
+  "description": "Salary"
+}
+```
+
+The monthly-summary response contains the same decimal-style totals and a fixed
+`BRL` currency. The implementation currently names the month field `mounth`
+rather than `month`; clients must use the exact JSON field name:
+
+```json
+{
+  "mounth": "2026-11",
+  "income": 1250.50,
+  "expense": 42.50,
+  "balance": 1208.00,
+  "currency": "BRL"
+}
+```
+
+These JSON shapes are implemented by `TransactionResponse` and
+`MonthlySummaryResponse` in `src/main/java/com/project/finance_system/dto/`.
+Monthly totals are calculated in Java with `BigDecimal`; the frontend also
+calculates period totals for dashboard display using integer cents to avoid
+floating-point accumulation errors.
+
 The application validates the JPA schema on startup because
 `spring.jpa.hibernate.ddl-auto` is set to `validate`. Flyway is included for
 database migrations. Flyway migration `V1__create_transactions.sql` creates
